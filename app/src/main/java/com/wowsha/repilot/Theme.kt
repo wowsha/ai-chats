@@ -15,44 +15,49 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
+// Strict black and white. Only the error color has a hue.
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF6F5CF6),
+    primary = Color(0xFF111111),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE8E4FF),
-    onPrimaryContainer = Color(0xFF2A1F8F),
-    secondary = Color(0xFF5C5C70),
+    primaryContainer = Color(0xFFEDEDED),
+    onPrimaryContainer = Color(0xFF111111),
+    secondary = Color(0xFF555555),
     onSecondary = Color.White,
-    background = Color(0xFFF7F7FB),
-    onBackground = Color(0xFF14141C),
+    secondaryContainer = Color(0xFFE6E6E6),
+    onSecondaryContainer = Color(0xFF111111),
+    background = Color.White,
+    onBackground = Color(0xFF111111),
     surface = Color.White,
-    onSurface = Color(0xFF14141C),
-    surfaceVariant = Color(0xFFEEEEF5),
-    onSurfaceVariant = Color(0xFF5C5C70),
-    outline = Color(0xFFD0D0DC),
-    outlineVariant = Color(0xFFE4E4EE),
-    error = Color(0xFFD93B4B),
-    errorContainer = Color(0xFFFDE7EA),
-    onErrorContainer = Color(0xFF8C1D2B)
+    onSurface = Color(0xFF111111),
+    surfaceVariant = Color(0xFFF1F1F1),
+    onSurfaceVariant = Color(0xFF6B6B6B),
+    outline = Color(0xFFBDBDBD),
+    outlineVariant = Color(0xFFE5E5E5),
+    error = Color(0xFFC62828),
+    errorContainer = Color(0xFFFCEAEA),
+    onErrorContainer = Color(0xFF7A1B1B)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF9D8CFF),
-    onPrimary = Color(0xFF1B1240),
-    primaryContainer = Color(0xFF2D2570),
-    onPrimaryContainer = Color(0xFFE4DEFF),
-    secondary = Color(0xFFA9A9BD),
-    onSecondary = Color(0xFF14141C),
-    background = Color(0xFF0A0A0F),
-    onBackground = Color(0xFFEDEDF5),
-    surface = Color(0xFF12121A),
-    onSurface = Color(0xFFEDEDF5),
-    surfaceVariant = Color(0xFF1D1D29),
-    onSurfaceVariant = Color(0xFFA9A9BD),
-    outline = Color(0xFF3A3A4D),
-    outlineVariant = Color(0xFF272735),
-    error = Color(0xFFFF6B7A),
-    errorContainer = Color(0xFF3A1820),
-    onErrorContainer = Color(0xFFFFB3BD)
+    primary = Color.White,
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFF262626),
+    onPrimaryContainer = Color.White,
+    secondary = Color(0xFFA0A0A0),
+    onSecondary = Color.Black,
+    secondaryContainer = Color(0xFF2E2E2E),
+    onSecondaryContainer = Color.White,
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFF2F2F2),
+    surface = Color(0xFF0F0F0F),
+    onSurface = Color(0xFFF2F2F2),
+    surfaceVariant = Color(0xFF1C1C1C),
+    onSurfaceVariant = Color(0xFFA0A0A0),
+    outline = Color(0xFF4A4A4A),
+    outlineVariant = Color(0xFF2A2A2A),
+    error = Color(0xFFFF6B6B),
+    errorContainer = Color(0xFF2A1515),
+    onErrorContainer = Color(0xFFFFB3B3)
 )
 
 private val AppShapes = Shapes(

@@ -2,6 +2,7 @@
 
 package com.wowsha.repilot
 
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -63,6 +64,28 @@ fun CharacterEditorScreen(id: String?, nav: Nav) {
         if (uri != null) {
             val saved = saveAvatar(ctx, uri)
             if (saved != null) avatarPath = saved
+        }
+    }
+
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val card = CardImport.read(ctx, uri)
+            if (card == null) {
+                Toast.makeText(
+                    ctx,
+                    "Could not read that file. Use a character card (.png or .json).",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                name = card.name
+                description = card.description
+                personality = card.personality
+                greeting = card.greeting
+                exampleDialogue = card.exampleDialogue
+                systemPrompt = card.systemPrompt
+                if (card.avatarPath != null) avatarPath = card.avatarPath
+                Toast.makeText(ctx, "Imported ${card.name}. Review it, then save.", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -135,6 +158,13 @@ fun CharacterEditorScreen(id: String?, nav: Nav) {
                         )
                     }
                 }
+            }
+
+            if (existing == null) {
+                OutlinedButton(
+                    onClick = { importer.launch("*/*") },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Import a character card (.png or .json)") }
             }
 
             Text("Who is this?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

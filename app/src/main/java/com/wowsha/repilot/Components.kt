@@ -76,15 +76,18 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val BrandBrush: Brush = Brush.linearGradient(listOf(Color(0xFF7C6CFF), Color(0xFFB36BFF)))
+/** The accent is plain black in the white theme and plain white in the dark theme. */
+@Composable
+fun accentBrush(): Brush = SolidColor(MaterialTheme.colorScheme.primary)
 
+// Initials avatars use neutral grays so the whole app stays black and white.
 private val AvatarGradients = listOf(
-    listOf(Color(0xFF7C6CFF), Color(0xFFB36BFF)),
-    listOf(Color(0xFFFF7A59), Color(0xFFFFB347)),
-    listOf(Color(0xFF00C9A7), Color(0xFF4D96FF)),
-    listOf(Color(0xFFFF5E98), Color(0xFFFF8E72)),
-    listOf(Color(0xFF42B883), Color(0xFF3BB2B8)),
-    listOf(Color(0xFF6A82FB), Color(0xFFFC5C7D))
+    listOf(Color(0xFF2B2B2B), Color(0xFF555555)),
+    listOf(Color(0xFF3A3A3A), Color(0xFF6B6B6B)),
+    listOf(Color(0xFF1F1F1F), Color(0xFF4A4A4A)),
+    listOf(Color(0xFF444444), Color(0xFF777777)),
+    listOf(Color(0xFF303030), Color(0xFF5E5E5E)),
+    listOf(Color(0xFF252525), Color(0xFF666666))
 )
 
 /** Round profile picture, or a colorful initial when there is no picture. */
@@ -213,7 +216,7 @@ fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun GradientButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    val brush: Brush = if (enabled) BrandBrush else SolidColor(MaterialTheme.colorScheme.surfaceVariant)
+    val brush: Brush = if (enabled) accentBrush() else SolidColor(MaterialTheme.colorScheme.surfaceVariant)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -225,7 +228,7 @@ fun GradientButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     ) {
         Text(
             text,
-            color = if (enabled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold
         )
     }
@@ -259,10 +262,10 @@ fun EmptyState(
                 .size(96.dp)
                 .graphicsLayer { scaleX = scale; scaleY = scale }
                 .clip(CircleShape)
-                .background(BrandBrush),
+                .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(44.dp))
         }
         Spacer(Modifier.height(20.dp))
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)

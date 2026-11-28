@@ -106,6 +106,28 @@ fun SettingsScreen(nav: Nav) {
                 }
             }
 
+            Section("Instructions") {
+                Text(
+                    "Rules sent with every chat, before the character details. Edit them to change " +
+                        "how all characters write. Em dashes and en dashes are also removed from " +
+                        "every reply automatically.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = AppState.globalPrompt,
+                    onValueChange = { AppState.updateGlobalPrompt(it) },
+                    minLines = 8,
+                    maxLines = 16,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(
+                    onClick = { AppState.updateGlobalPrompt(DEFAULT_GLOBAL_PROMPT) },
+                    enabled = AppState.globalPrompt != DEFAULT_GLOBAL_PROMPT,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Reset to default") }
+            }
+
             Section("Web research") {
                 Text(
                     "Used to look up existing characters before the first reply. " +

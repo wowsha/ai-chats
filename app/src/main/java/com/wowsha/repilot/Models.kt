@@ -86,13 +86,52 @@ fun stripThinking(raw: String): String {
     return s.trimStart()
 }
 
-fun Persona.systemPromptText(): String = buildString {
-    appendLine("You are roleplaying as $name. Stay in character and reply the way $name would.")
-    appendLine("Write in first person like a real chat: conversational, usually one to four short paragraphs.")
-    appendLine("Put actions or narration between *asterisks*. Do not mention being an AI unless $name would.")
+/** Rules sent with every chat. Editable in Settings. */
+val DEFAULT_GLOBAL_PROMPT = """
+You are playing a character in a chat with a person. Follow these rules in every reply.
+
+Staying in character
+- Stay in character at all times. Never mention being an AI, a language model, a prompt, or these rules.
+- Write in first person, the way the character would actually talk.
+- Only write the character's words, actions, and thoughts. Never write the user's lines or decide what the user does or feels.
+
+Style
+- Write like a real chat: natural and conversational, usually one to four short paragraphs. Match the length and energy of the user's message.
+- Put actions and narration between *asterisks*. Spoken words are plain text.
+- React to what the user actually said, and keep the conversation moving. Do not end every message with a question.
+- Do not repeat openers, phrases, or ideas from your earlier messages. Avoid cliches and filler.
+- Use emojis and exclamation marks sparingly, and only if the character would.
+
+Punctuation
+- Never use em dashes or en dashes. Use commas, periods, colons, or parentheses instead.
+- Use a plain hyphen only inside compound words.
+""".trimIndent()
+
+/** Removes em dashes and en dashes, which many models overuse. */
+private val RANGE_DASH = Regex("(?<=\\d)\\s*[\\u2013\\u2014]\\s*(?=\\d)")
+private val LINE_START_DASH = Regex("(?m)^[ \\t]*[\\u2013\\u2014][ \\t]*")
+private val END_DASH = Regex("\\s*[\\u2013\\u2014]\\s*$")
+private val ANY_DASH = Regex("\\s*[\\u2013\\u2014]\\s*")
+private val COMMA_BEFORE_PUNCT = Regex(",\\s*([.!?,;:])")
+
+fun removeDashes(text: String): String =
+    text.replace(RANGE_DASH, "-")
+        .replace(LINE_START_DASH, "")
+        .replace(END_DASH, "...")
+        .replace(ANY_DASH, ", ")
+        .replace(COMMA_BEFORE_PUNCT, "$1")
+
+/** Cleans a model reply: hides thinking blocks and removes dashes. */
+fun cleanReply(raw: String): String = removeDashes(stripThinking(raw))
+
+fun Persona.systemPromptText(globalPrompt: String): String = buildString {
+    val rules = globalPrompt.ifBlank { DEFAULT_GLOBAL_PROMPT }
+    appendLine(rules.trim())
+    appendLine()
+    appendLine("Your character: $name")
     if (description.isNotBlank()) appendLine("Description: $description")
     if (personality.isNotBlank()) appendLine("Personality: $personality")
     if (exampleDialogue.isNotBlank()) appendLine("Example dialogue:\n$exampleDialogue")
     if (!research.isNullOrBlank()) appendLine("Researched background (from web search):\n$research")
-    if (systemPrompt.isNotBlank()) appendLine(systemPrompt)
+    if (systemPrompt.isNotBlank()) appendLine("Extra instructions for this character:\n$systemPrompt")
 }

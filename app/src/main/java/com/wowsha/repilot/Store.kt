@@ -10,7 +10,8 @@ data class Snapshot(
     val conversations: List<Conversation>,
     val themeMode: String,
     val activeProviderId: String?,
-    val braveKey: String
+    val braveKey: String,
+    val globalPrompt: String = DEFAULT_GLOBAL_PROMPT
 )
 
 /** Saves everything to one JSON file in the app's private storage. */
@@ -57,7 +58,8 @@ object Store {
             conversations = conversations,
             themeMode = settings.optString("themeMode", "system"),
             activeProviderId = settings.str("activeProviderId"),
-            braveKey = settings.optString("braveKey", "")
+            braveKey = settings.optString("braveKey", ""),
+            globalPrompt = settings.optString("globalPrompt", DEFAULT_GLOBAL_PROMPT)
         )
     }
 
@@ -66,6 +68,7 @@ object Store {
             .put("themeMode", s.themeMode)
             .put("activeProviderId", s.activeProviderId ?: JSONObject.NULL)
             .put("braveKey", s.braveKey)
+            .put("globalPrompt", s.globalPrompt)
         val root = JSONObject()
             .put("personas", JSONArray(s.personas.map { it.toJson() }))
             .put("providers", JSONArray(s.providers.map { it.toJson() }))

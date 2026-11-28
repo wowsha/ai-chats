@@ -19,6 +19,7 @@ object AppState {
     var themeMode by mutableStateOf("system")
     var activeProviderId by mutableStateOf<String?>(null)
     var braveKey by mutableStateOf("")
+    var globalPrompt by mutableStateOf(DEFAULT_GLOBAL_PROMPT)
 
     fun init(f: File) {
         if (file != null) return
@@ -30,6 +31,7 @@ object AppState {
         themeMode = s.themeMode
         activeProviderId = s.activeProviderId
         braveKey = s.braveKey
+        globalPrompt = s.globalPrompt
     }
 
     private fun save() {
@@ -40,7 +42,8 @@ object AppState {
             conversations = conversations.toList(),
             themeMode = themeMode,
             activeProviderId = activeProviderId,
-            braveKey = braveKey
+            braveKey = braveKey,
+            globalPrompt = globalPrompt
         )
         io.execute {
             try {
@@ -172,6 +175,11 @@ object AppState {
 
     fun setTheme(mode: String) {
         themeMode = mode
+        save()
+    }
+
+    fun updateGlobalPrompt(text: String) {
+        globalPrompt = text
         save()
     }
 

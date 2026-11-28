@@ -90,10 +90,8 @@ fun HomeScreen(nav: Nav) {
             ) {
                 Text(
                     "Repilot",
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        brush = BrandBrush,
-                        fontWeight = FontWeight.Bold
-                    ),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = {

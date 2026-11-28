@@ -339,8 +339,10 @@ private fun MessageBubble(
     } else {
         RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
     }
-    val background: Brush = if (isUser) BrandBrush else SolidColor(MaterialTheme.colorScheme.surfaceVariant)
-    val textColor = if (isUser) Color.White else MaterialTheme.colorScheme.onSurface
+    val background: Brush = SolidColor(
+        if (isUser) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+    )
+    val textColor = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
 
     AnimatedVisibility(
         visible = shown,
@@ -547,7 +549,10 @@ private fun ChatInput(
 private fun SendButton(busy: Boolean, canSend: Boolean, onSend: () -> Unit, onStop: () -> Unit) {
     val active = busy || canSend
     val scale by animateFloatAsState(if (active) 1f else 0.9f, label = "sendScale")
-    val background: Brush = if (active) BrandBrush else SolidColor(MaterialTheme.colorScheme.surfaceVariant)
+    val background: Brush = SolidColor(
+        if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+    )
+    val onAccent = MaterialTheme.colorScheme.onPrimary
     Box(
         modifier = Modifier
             .size(48.dp)
@@ -573,13 +578,13 @@ private fun SendButton(busy: Boolean, canSend: Boolean, onSend: () -> Unit, onSt
                     modifier = Modifier
                         .size(14.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(Color.White)
+                        .background(onAccent)
                 )
             } else {
                 Icon(
                     Icons.AutoMirrored.Filled.Send,
                     contentDescription = "Send",
-                    tint = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (active) onAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
             }

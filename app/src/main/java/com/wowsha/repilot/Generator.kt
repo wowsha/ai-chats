@@ -75,13 +75,14 @@ object Generator {
                     .takeLast(40)
                     .map { it.role to it.content }
 
-                Api.chatStream(cfg, listOf("system" to persona.systemPromptText()) + history)
+                val system = persona.systemPromptText(AppState.globalPrompt)
+                Api.chatStream(cfg, listOf("system" to system) + history)
                     .collect { piece ->
                         raw.append(piece)
-                        streaming[convId] = stripThinking(raw.toString())
+                        streaming[convId] = cleanReply(raw.toString())
                     }
 
-                if (stripThinking(raw.toString()).isBlank()) {
+                if (cleanReply(raw.toString()).isBlank()) {
                     throw ApiException("The model sent an empty reply.")
                 }
             } catch (e: CancellationException) {
@@ -89,7 +90,7 @@ object Generator {
             } catch (e: Exception) {
                 errors[convId] = e.message ?: "Request failed"
             } finally {
-                val text = stripThinking(raw.toString()).trim()
+                val text = cleanReply(raw.toString()).trim()
                 if (text.isNotEmpty()) {
                     AppState.appendMessage(convId, ChatMessage(messageId, "assistant", text, now()))
                 }
