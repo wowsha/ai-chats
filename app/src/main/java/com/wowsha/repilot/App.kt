@@ -1,45 +1,98 @@
 package com.wowsha.repilot
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 
 sealed class Screen {
     object Home : Screen()
     object Settings : Screen()
     data class EditCharacter(val id: String?) : Screen()
-    data class Chat(val personaId: String) : Screen()
+    data class Chat(val convId: String) : Screen()
+    data class History(val personaId: String) : Screen()
     data class EditProvider(val id: String?) : Screen()
+}
+
+/** A simple back stack. */
+class Nav {
+    val stack = mutableStateListOf<Screen>(Screen.Home)
+
+    /** True while moving deeper, false while going back. Used to pick the animation. */
+    var forward = true
+
+    val current: Screen get() = stack.last()
+
+    fun push(screen: Screen) {
+        forward = true
+        stack.add(screen)
+    }
+
+    fun back() {
+        if (stack.size > 1) {
+            forward = false
+            stack.removeAt(stack.lastIndex)
+        }
+    }
+
+    fun home() {
+        forward = false
+        stack.clear()
+        stack.add(Screen.Home)
+    }
+
+    fun openChat(convId: String) {
+        forward = true
+        stack.clear()
+        stack.add(Screen.Home)
+        stack.add(Screen.Chat(convId))
+    }
 }
 
 @Composable
 fun RepilotApp() {
-    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    val nav = remember { Nav() }
 
-    BackHandler(enabled = screen != Screen.Home) {
-        screen = when (screen) {
-            is Screen.EditProvider -> Screen.Settings
-            else -> Screen.Home
+    BackHandler(enabled = nav.stack.size > 1) { nav.back() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        AnimatedContent(
+            targetState = nav.current,
+            transitionSpec = {
+                if (nav.forward) {
+                    (slideInHorizontally(tween(300)) { it / 4 } + fadeIn(tween(300))) togetherWith
+                        (slideOutHorizontally(tween(300)) { -it / 6 } + fadeOut(tween(200)))
+                } else {
+                    (slideInHorizontally(tween(300)) { -it / 6 } + fadeIn(tween(300))) togetherWith
+                        (slideOutHorizontally(tween(300)) { it / 4 } + fadeOut(tween(200)))
+                }
+            },
+            label = "screens"
+        ) { screen ->
+            when (screen) {
+                Screen.Home -> HomeScreen(nav)
+                Screen.Settings -> SettingsScreen(nav)
+                is Screen.EditCharacter -> CharacterEditorScreen(screen.id, nav)
+                is Screen.Chat -> ChatScreen(screen.convId, nav)
+                is Screen.History -> HistoryScreen(screen.personaId, nav)
+                is Screen.EditProvider -> ProviderEditorScreen(screen.id, nav)
+            }
         }
-    }
-
-    when (val s = screen) {
-        Screen.Home -> HomeScreen(
-            onChat = { screen = Screen.Chat(it) },
-            onNew = { screen = Screen.EditCharacter(null) },
-            onEdit = { screen = Screen.EditCharacter(it) },
-            onSettings = { screen = Screen.Settings }
-        )
-        is Screen.EditCharacter -> CharacterEditorScreen(s.id) { screen = Screen.Home }
-        is Screen.Chat -> ChatScreen(s.personaId) { screen = Screen.Home }
-        Screen.Settings -> SettingsScreen(
-            onBack = { screen = Screen.Home },
-            onAddProvider = { screen = Screen.EditProvider(null) },
-            onEditProvider = { screen = Screen.EditProvider(it) }
-        )
-        is Screen.EditProvider -> ProviderEditorScreen(s.id) { screen = Screen.Settings }
     }
 }

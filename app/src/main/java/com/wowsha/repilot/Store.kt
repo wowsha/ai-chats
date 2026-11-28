@@ -7,7 +7,7 @@ import java.io.File
 data class Snapshot(
     val personas: List<Persona>,
     val providers: List<ProviderConfig>,
-    val chats: Map<String, List<ChatMessage>>,
+    val conversations: List<Conversation>,
     val themeMode: String,
     val activeProviderId: String?,
     val braveKey: String
@@ -16,19 +16,45 @@ data class Snapshot(
 /** Saves everything to one JSON file in the app's private storage. */
 object Store {
     fun load(file: File): Snapshot {
-        if (!file.exists()) {
-            return Snapshot(emptyList(), emptyList(), emptyMap(), "system", null, "")
+        val empty = Snapshot(emptyList(), emptyList(), emptyList(), "system", null, "")
+        if (!file.exists()) return empty
+        return try {
+            parse(file.readText())
+        } catch (e: Exception) {
+            // Keep the unreadable file around instead of overwriting it.
+            file.renameTo(File(file.parentFile, file.name + ".corrupt"))
+            empty
         }
-        val root = JSONObject(file.readText())
-        val chatsObj = root.optJSONObject("chats") ?: JSONObject()
-        val chats = chatsObj.keys().asSequence().associateWith { key ->
-            chatsObj.getJSONArray(key).mapObjects { it.toMessage() }
-        }
+    }
+
+    private fun parse(text: String): Snapshot {
+        val root = JSONObject(text)
         val settings = root.optJSONObject("settings") ?: JSONObject()
+        var conversations: List<Conversation> =
+            root.optJSONArray("conversations").mapObjects { it.toConversation() }
+
+        // Older versions kept one chat per character under "chats".
+        if (conversations.isEmpty()) {
+            val old = root.optJSONObject("chats")
+            if (old != null) {
+                conversations = old.keys().asSequence().mapNotNull { personaId ->
+                    val msgs = old.getJSONArray(personaId).mapObjects { it.toMessage() }
+                    if (msgs.isEmpty()) null else Conversation(
+                        id = newId(),
+                        personaId = personaId,
+                        title = titleFrom(msgs.firstOrNull { it.role == "user" }?.content ?: ""),
+                        createdAt = msgs.first().createdAt,
+                        updatedAt = msgs.last().createdAt,
+                        messages = msgs
+                    )
+                }.toList()
+            }
+        }
+
         return Snapshot(
             personas = root.optJSONArray("personas").mapObjects { it.toPersona() },
             providers = root.optJSONArray("providers").mapObjects { it.toProvider() },
-            chats = chats,
+            conversations = conversations,
             themeMode = settings.optString("themeMode", "system"),
             activeProviderId = settings.str("activeProviderId"),
             braveKey = settings.optString("braveKey", "")
@@ -36,10 +62,6 @@ object Store {
     }
 
     fun save(file: File, s: Snapshot) {
-        val chatsObj = JSONObject()
-        s.chats.forEach { (key, messages) ->
-            chatsObj.put(key, JSONArray(messages.map { it.toJson() }))
-        }
         val settings = JSONObject()
             .put("themeMode", s.themeMode)
             .put("activeProviderId", s.activeProviderId ?: JSONObject.NULL)
@@ -47,9 +69,15 @@ object Store {
         val root = JSONObject()
             .put("personas", JSONArray(s.personas.map { it.toJson() }))
             .put("providers", JSONArray(s.providers.map { it.toJson() }))
-            .put("chats", chatsObj)
+            .put("conversations", JSONArray(s.conversations.map { it.toJson() }))
             .put("settings", settings)
-        file.writeText(root.toString())
+        val json = root.toString()
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeText(json)
+        if (!tmp.renameTo(file)) {
+            file.writeText(json)
+            tmp.delete()
+        }
     }
 
     private fun <T> JSONArray?.mapObjects(f: (JSONObject) -> T): List<T> =
@@ -67,7 +95,8 @@ object Store {
         exampleDialogue = optString("exampleDialogue"),
         systemPrompt = optString("systemPrompt"),
         isExisting = optBoolean("isExisting"),
-        research = str("research")
+        research = str("research"),
+        createdAt = optLong("createdAt")
     )
 
     private fun Persona.toJson(): JSONObject = JSONObject()
@@ -81,6 +110,7 @@ object Store {
         .put("systemPrompt", systemPrompt)
         .put("isExisting", isExisting)
         .put("research", research ?: JSONObject.NULL)
+        .put("createdAt", createdAt)
 
     private fun JSONObject.toProvider() = ProviderConfig(
         id = getString("id"),
@@ -113,4 +143,21 @@ object Store {
         .put("role", role)
         .put("content", content)
         .put("createdAt", createdAt)
+
+    private fun JSONObject.toConversation() = Conversation(
+        id = getString("id"),
+        personaId = getString("personaId"),
+        title = optString("title", DEFAULT_TITLE),
+        createdAt = optLong("createdAt"),
+        updatedAt = optLong("updatedAt"),
+        messages = optJSONArray("messages").mapObjects { it.toMessage() }
+    )
+
+    private fun Conversation.toJson(): JSONObject = JSONObject()
+        .put("id", id)
+        .put("personaId", personaId)
+        .put("title", title)
+        .put("createdAt", createdAt)
+        .put("updatedAt", updatedAt)
+        .put("messages", JSONArray(messages.map { it.toJson() }))
 }
