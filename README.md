@@ -20,8 +20,12 @@ Built with Kotlin and Jetpack Compose for Android.
 - **Web research for existing characters.** For a real person or fictional character, Repilot searches the web once before the first reply and builds a brief so the model stays in character.
   - Uses DuckDuckGo by default. No key needed.
   - Optional Brave Search API key for better results.
+- **Streaming replies.** Text appears as the model writes it, with a stop button. Replies keep arriving if you leave the chat.
+- **Multiple chats per character.** Start a new chat, browse the history, rename chats, and delete chats or single messages. Long-press a message to copy, regenerate, or delete it.
+- **Character card import.** Import `.png` or `.json` character cards (the common format used by SillyTavern, Chub and similar tools). Character.AI has no official export or API, so use a card exported with a community tool.
+- **Global instructions.** An editable system prompt is sent with every chat. The default tells models to stay in character and never use em dashes, and dashes are also removed from replies automatically.
 - **Local storage.** Chats, characters, and settings stay on your device. Nothing is sent anywhere except the provider you chose.
-- **Themes.** System, white, or dark.
+- **Themes.** Strict black and white, in a white or dark version, or follow the system setting.
 
 ## Download
 
