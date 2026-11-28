@@ -1,4 +1,4 @@
-# wowsha
+# Repilot
 
 An open-source, customizable AI chat app for talking with personalities, in the spirit of Character.AI. Works on web and mobile.
 
