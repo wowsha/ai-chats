@@ -150,7 +150,7 @@ fun SettingsScreen(nav: Nav) {
 
             Section("Data") {
                 Text(
-                    "Everything is stored on this device only. Your API keys are saved in the app's private storage.",
+                    "Everything is stored on this device only. API keys are encrypted with the Android Keystore.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

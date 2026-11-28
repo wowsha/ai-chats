@@ -4,16 +4,18 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import java.io.File
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        AppState.init(File(filesDir, "data.json"))
+        AppState.init(applicationContext)
         setContent {
             RepilotTheme(AppState.themeMode) {
-                RepilotApp()
+                // Show nothing for the brief moment while the database loads.
+                if (AppState.loaded) {
+                    RepilotApp()
+                }
             }
         }
     }

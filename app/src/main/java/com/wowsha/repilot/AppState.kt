@@ -1,16 +1,18 @@
 package com.wowsha.repilot
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
-import java.util.concurrent.Executors
 
-/** App-wide state. Every change is saved to disk in the background. */
+/**
+ * What the screens show. Changes are applied here first, then handed to the [Repository]
+ * as small updates, so this object no longer knows anything about how data is stored.
+ */
 object AppState {
-    private var file: File? = null
-    private val io = Executors.newSingleThreadExecutor()
+    private var repo: Repository? = null
 
     val personas = mutableStateListOf<Persona>()
     val providers = mutableStateListOf<ProviderConfig>()
@@ -21,36 +23,23 @@ object AppState {
     var braveKey by mutableStateOf("")
     var globalPrompt by mutableStateOf(DEFAULT_GLOBAL_PROMPT)
 
-    fun init(f: File) {
-        if (file != null) return
-        file = f
-        val s = Store.load(f)
-        personas.addAll(s.personas)
-        providers.addAll(s.providers)
-        conversations.addAll(s.conversations)
-        themeMode = s.themeMode
-        activeProviderId = s.activeProviderId
-        braveKey = s.braveKey
-        globalPrompt = s.globalPrompt
-    }
+    /** False until the database has been read. The UI waits for this. */
+    var loaded by mutableStateOf(false)
+        private set
 
-    private fun save() {
-        val f = file ?: return
-        val snapshot = Snapshot(
-            personas = personas.toList(),
-            providers = providers.toList(),
-            conversations = conversations.toList(),
-            themeMode = themeMode,
-            activeProviderId = activeProviderId,
-            braveKey = braveKey,
-            globalPrompt = globalPrompt
-        )
-        io.execute {
-            try {
-                Store.save(f, snapshot)
-            } catch (e: Exception) {
-                // Saving again on the next change will retry.
-            }
+    fun init(ctx: Context) {
+        if (repo != null) return
+        val r = Repository(ctx.applicationContext)
+        repo = r
+        r.loadAsync { s ->
+            personas.addAll(s.personas)
+            providers.addAll(s.providers)
+            conversations.addAll(s.conversations)
+            themeMode = s.themeMode
+            activeProviderId = s.activeProviderId
+            braveKey = s.braveKey
+            globalPrompt = s.globalPrompt
+            loaded = true
         }
     }
 
@@ -62,19 +51,19 @@ object AppState {
     fun upsertProvider(c: ProviderConfig) {
         val i = providers.indexOfFirst { it.id == c.id }
         if (i >= 0) providers[i] = c else providers.add(c)
-        if (activeProviderId == null) activeProviderId = c.id
-        save()
+        repo?.saveProvider(c)
+        if (activeProviderId == null) setActiveProvider(c.id)
     }
 
     fun deleteProvider(id: String) {
         providers.removeAll { it.id == id }
-        if (activeProviderId == id) activeProviderId = providers.firstOrNull()?.id
-        save()
+        repo?.deleteProvider(id)
+        if (activeProviderId == id) setActiveProvider(providers.firstOrNull()?.id ?: "")
     }
 
     fun setActiveProvider(id: String) {
-        activeProviderId = id
-        save()
+        activeProviderId = id.ifBlank { null }
+        repo?.saveSetting("activeProviderId", id)
     }
 
     // ---- Characters ------------------------------------------------------
@@ -84,7 +73,7 @@ object AppState {
     fun upsertPersona(p: Persona) {
         val i = personas.indexOfFirst { it.id == p.id }
         if (i >= 0) personas[i] = p else personas.add(p)
-        save()
+        repo?.savePersona(p)
     }
 
     fun deletePersona(id: String) {
@@ -92,7 +81,7 @@ object AppState {
         conversations.filter { it.personaId == id }.forEach { Generator.stop(it.id) }
         conversations.removeAll { it.personaId == id }
         personas.removeAll { it.id == id }
-        save()
+        repo?.deletePersona(id)
     }
 
     // ---- Conversations ---------------------------------------------------
@@ -114,6 +103,14 @@ object AppState {
         }
     }
 
+    private fun mutate(id: String, change: (Conversation) -> Conversation): Conversation? {
+        val i = conversations.indexOfFirst { it.id == id }
+        if (i < 0) return null
+        val updated = change(conversations[i])
+        conversations[i] = updated
+        return updated
+    }
+
     /** Starts a new chat. Reuses the latest one if nothing has been said in it yet. */
     fun newConversation(personaId: String): String {
         val latest = latestConversation(personaId)
@@ -121,70 +118,68 @@ object AppState {
             val greeting = personaById(personaId)?.greeting.orEmpty()
             val current = latest.messages.firstOrNull()?.content.orEmpty()
             if (greeting != current) {
-                updateConversation(latest.id) { it.copy(messages = greetingFor(personaId, it.createdAt)) }
+                val updated = mutate(latest.id) { it.copy(messages = greetingFor(personaId, it.createdAt)) }
+                if (updated != null) repo?.replaceMessages(updated.id, updated.messages)
             }
             return latest.id
         }
         val t = now()
         val c = Conversation(newId(), personaId, DEFAULT_TITLE, t, t, greetingFor(personaId, t))
         conversations.add(c)
-        save()
+        repo?.saveConversation(c)
+        c.messages.forEach { repo?.saveMessage(c.id, it) }
         return c.id
     }
 
-    private fun updateConversation(id: String, change: (Conversation) -> Conversation) {
-        val i = conversations.indexOfFirst { it.id == id }
-        if (i >= 0) {
-            conversations[i] = change(conversations[i])
-            save()
-        }
-    }
-
     fun appendMessage(convId: String, m: ChatMessage) {
-        updateConversation(convId) { c ->
+        val updated = mutate(convId) { c ->
             val retitle = m.role == "user" && c.title == DEFAULT_TITLE
             c.copy(
                 messages = c.messages + m,
                 updatedAt = m.createdAt,
                 title = if (retitle) titleFrom(m.content) else c.title
             )
-        }
+        } ?: return
+        repo?.saveConversation(updated)
+        repo?.saveMessage(convId, m)
     }
 
     fun deleteMessage(convId: String, messageId: String) {
-        updateConversation(convId) { c -> c.copy(messages = c.messages.filter { it.id != messageId }) }
+        mutate(convId) { c -> c.copy(messages = c.messages.filter { it.id != messageId }) } ?: return
+        repo?.deleteMessage(messageId)
     }
 
     fun renameConversation(convId: String, title: String) {
-        updateConversation(convId) { it.copy(title = titleFrom(title)) }
+        val updated = mutate(convId) { it.copy(title = titleFrom(title)) } ?: return
+        repo?.saveConversation(updated)
     }
 
     fun deleteConversation(id: String) {
         Generator.stop(id)
         conversations.removeAll { it.id == id }
-        save()
+        repo?.deleteConversation(id)
     }
 
     fun clearAllChats() {
         conversations.forEach { Generator.stop(it.id) }
         conversations.clear()
-        save()
+        repo?.clearConversations()
     }
 
     // ---- Settings --------------------------------------------------------
 
     fun setTheme(mode: String) {
         themeMode = mode
-        save()
-    }
-
-    fun updateGlobalPrompt(text: String) {
-        globalPrompt = text
-        save()
+        repo?.saveSetting("themeMode", mode)
     }
 
     fun updateBraveKey(key: String) {
         braveKey = key
-        save()
+        repo?.saveSetting("braveKey", key, secret = true)
+    }
+
+    fun updateGlobalPrompt(text: String) {
+        globalPrompt = text
+        repo?.saveSetting("globalPrompt", text)
     }
 }

@@ -364,46 +364,6 @@ fun TextInputDialog(
     )
 }
 
-/** Small subset of Markdown: **bold**, *italic* (used for roleplay actions) and `code`. */
-fun renderMarkdown(text: String): AnnotatedString = buildAnnotatedString {
-    var i = 0
-    while (i < text.length) {
-        if (text.startsWith("**", i)) {
-            val end = text.indexOf("**", i + 2)
-            if (end > i + 2) {
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(text.substring(i + 2, end)) }
-                i = end + 2
-            } else {
-                append("**")
-                i += 2
-            }
-        } else if (text[i] == '*') {
-            val end = text.indexOf('*', i + 1)
-            if (end > i + 1) {
-                withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(text.substring(i + 1, end)) }
-                i = end + 1
-            } else {
-                append('*')
-                i++
-            }
-        } else if (text[i] == '`') {
-            val end = text.indexOf('`', i + 1)
-            if (end > i + 1) {
-                withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Color(0x33888888))) {
-                    append(text.substring(i + 1, end))
-                }
-                i = end + 1
-            } else {
-                append('`')
-                i++
-            }
-        } else {
-            append(text[i])
-            i++
-        }
-    }
-}
-
 fun relativeTime(ts: Long): String {
     val diff = now() - ts
     val minutes = diff / 60_000

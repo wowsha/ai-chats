@@ -385,11 +385,7 @@ private fun MessageBubble(
                             }
                         }
                     } else {
-                        Text(
-                            text = renderMarkdown(m.content),
-                            color = textColor,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
+                        MarkdownText(m.content, textColor)
                     }
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
