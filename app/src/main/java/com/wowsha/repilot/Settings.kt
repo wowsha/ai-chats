@@ -51,6 +51,12 @@ fun SettingsScreen(
     onEditProvider: (String) -> Unit
 ) {
     var brave by remember { mutableStateOf(AppState.braveKey) }
+    val themeOptions: List<Pair<String, String>> = listOf(
+        Pair("system", "System"),
+        Pair("light", "White"),
+        Pair("dark", "Dark")
+    )
+    val activeId: String? = AppState.activeProvider()?.id
 
     Scaffold(
         topBar = {
@@ -70,8 +76,10 @@ fun SettingsScreen(
         ) {
             Text("Theme", style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("system" to "System", "light" to "White", "dark" to "Dark").forEach { (key, label) ->
-                    ChoiceButton(label, AppState.themeMode == key) { AppState.setTheme(key) }
+                for (option in themeOptions) {
+                    ChoiceButton(option.second, AppState.themeMode == option.first) {
+                        AppState.setTheme(option.first)
+                    }
                 }
             }
 
@@ -80,9 +88,9 @@ fun SettingsScreen(
             Text("Web search", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = brave,
-                onValueChange = {
-                    brave = it
-                    AppState.setBraveKey(it.trim())
+                onValueChange = { newValue ->
+                    brave = newValue
+                    AppState.setBraveKey(newValue.trim())
                 },
                 label = { Text("Brave Search API key (optional)") },
                 supportingText = { Text("Leave empty to use DuckDuckGo, which needs no key.") },
@@ -99,12 +107,11 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            val activeId = AppState.activeProvider()?.id
-            AppState.providers.forEach { c ->
+            for (c in AppState.providers) {
+                val activeMark = if (c.id == activeId) "  (active)" else ""
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        val activeMark = if (c.id == activeId) "  (active)" else ""
-                        Text("${c.name}$activeMark")
+                        Text(c.name + activeMark)
                         Text(
                             c.model.ifBlank { "No model selected" },
                             style = MaterialTheme.typography.bodySmall,
@@ -124,7 +131,9 @@ fun SettingsScreen(
 
 @Composable
 fun ProviderEditorScreen(id: String?, onDone: () -> Unit) {
-    val existing = remember(id) { id?.let { i -> AppState.providers.firstOrNull { it.id == i } } }
+    val existing: ProviderConfig? = remember(id) {
+        if (id == null) null else AppState.providers.firstOrNull { it.id == id }
+    }
     val scope = rememberCoroutineScope()
 
     var presetId by remember { mutableStateOf(existing?.presetId ?: "openai") }
@@ -136,6 +145,11 @@ fun ProviderEditorScreen(id: String?, onDone: () -> Unit) {
     var models by remember { mutableStateOf<List<String>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    val shownModels: List<String> = models
+        .filter { it.contains(model, ignoreCase = true) }
+        .take(40)
+    val currentError: String? = error
 
     Scaffold(
         topBar = {
@@ -158,7 +172,7 @@ fun ProviderEditorScreen(id: String?, onDone: () -> Unit) {
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                PRESETS.forEach { p ->
+                for (p in PRESETS) {
                     ChoiceButton(p.name, presetId == p.id) {
                         presetId = p.id
                         name = p.name
@@ -195,9 +209,11 @@ fun ProviderEditorScreen(id: String?, onDone: () -> Unit) {
                 onClick = {
                     loading = true
                     error = null
+                    val url = baseUrl.trim()
+                    val key = apiKey.trim()
                     scope.launch {
                         try {
-                            models = withContext(Dispatchers.IO) { Api.listModels(baseUrl.trim(), apiKey.trim()) }
+                            models = withContext(Dispatchers.IO) { Api.listModels(url, key) }
                         } catch (e: Exception) {
                             error = e.message ?: "Could not load models"
                         } finally {
@@ -209,8 +225,12 @@ fun ProviderEditorScreen(id: String?, onDone: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (loading) "Loading models..." else "Fetch models") }
 
-            error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            if (currentError != null) {
+                Text(
+                    currentError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
             OutlinedTextField(
@@ -221,21 +241,20 @@ fun ProviderEditorScreen(id: String?, onDone: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            if (models.isNotEmpty()) {
+            if (shownModels.isNotEmpty()) {
                 Text("Tap a model", style = MaterialTheme.typography.bodySmall)
-                models
-                    .filter { it.contains(model, ignoreCase = true) }
-                    .take(40)
-                    .forEach { m ->
-                        TextButton(onClick = { model = m }) { Text(m) }
-                    }
+                for (m in shownModels) {
+                    TextButton(onClick = { model = m }) { Text(m) }
+                }
             }
 
             if (supportsThinking(model)) {
                 Text("Thinking", style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    EFFORTS.forEach { e ->
-                        ChoiceButton(e.replaceFirstChar { it.uppercase() }, effort == e) { effort = e }
+                    for (e in EFFORTS) {
+                        ChoiceButton(e.replaceFirstChar { it.uppercase() }, effort == e) {
+                            effort = e
+                        }
                     }
                 }
             }
