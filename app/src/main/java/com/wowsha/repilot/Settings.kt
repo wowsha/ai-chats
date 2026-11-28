@@ -90,7 +90,7 @@ fun SettingsScreen(
                 value = brave,
                 onValueChange = { newValue ->
                     brave = newValue
-                    AppState.setBraveKey(newValue.trim())
+                    AppState.updateBraveKey(newValue.trim())
                 },
                 label = { Text("Brave Search API key (optional)") },
                 supportingText = { Text("Leave empty to use DuckDuckGo, which needs no key.") },

@@ -95,7 +95,7 @@ object AppState {
         save()
     }
 
-    fun setBraveKey(key: String) {
+    fun updateBraveKey(key: String) {
         braveKey = key
         save()
     }
