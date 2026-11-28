@@ -249,26 +249,13 @@ fun ChatScreen(convId: String, nav: Nav) {
                 }
             }
 
-            AnimatedVisibility(
+            JumpButton(
                 visible = showJump,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 12.dp),
-                enter = fadeIn() + scaleIn(),
-                exit = fadeOut() + scaleOut()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .shadow(6.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .clickable { scope.launch { listState.animateScrollToItem(0) } }
-                        .size(40.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Jump to latest")
-                }
-            }
+                onClick = { scope.launch { listState.animateScrollToItem(0) } }
+            )
         }
 
         ChatInput(
@@ -303,6 +290,28 @@ fun ChatScreen(convId: String, nav: Nav) {
             },
             onDismiss = { showDelete = false }
         )
+    }
+}
+
+@Composable
+private fun JumpButton(visible: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn() + scaleIn(),
+        exit = fadeOut() + scaleOut()
+    ) {
+        Box(
+            modifier = Modifier
+                .shadow(6.dp, CircleShape)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .clickable(onClick = onClick)
+                .size(40.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Jump to latest")
+        }
     }
 }
 
