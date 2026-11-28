@@ -88,12 +88,7 @@ fun HomeScreen(nav: Nav) {
                     .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "Repilot",
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f)
-                )
+                Box(modifier = Modifier.weight(1f)) { LogoEasterEgg() }
                 IconButton(onClick = {
                     searching = !searching
                     if (!searching) query = ""

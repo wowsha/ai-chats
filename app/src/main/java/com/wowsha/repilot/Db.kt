@@ -1,5 +1,6 @@
 package com.wowsha.repilot
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -9,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Entity(tableName = "personas")
 data class PersonaRow(
@@ -34,7 +37,8 @@ data class ProviderRow(
     val baseUrl: String,
     val apiKey: String,
     val model: String,
-    val effort: String
+    val effort: String,
+    @ColumnInfo(defaultValue = "0") val contextWindow: Int
 )
 
 @Entity(tableName = "conversations", indices = [Index("personaId")])
@@ -43,7 +47,9 @@ data class ConversationRow(
     val personaId: String,
     val title: String,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    @ColumnInfo(defaultValue = "''") val summary: String,
+    val compactedThroughId: String?
 )
 
 @Entity(
@@ -63,7 +69,10 @@ data class MessageRow(
     val conversationId: String,
     val role: String,
     val content: String,
-    val createdAt: Long
+    val createdAt: Long,
+    @ColumnInfo(defaultValue = "0") val outputTokens: Int,
+    @ColumnInfo(defaultValue = "0") val genMillis: Long,
+    @ColumnInfo(defaultValue = "0") val ttftMillis: Long
 )
 
 @Entity(tableName = "settings")
@@ -139,9 +148,21 @@ interface RepilotDao {
         MessageRow::class,
         SettingRow::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class RepilotDb : RoomDatabase() {
     abstract fun dao(): RepilotDao
+}
+
+/** Adds context compaction, reply speed stats and the per-provider context window. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE conversations ADD COLUMN summary TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE conversations ADD COLUMN compactedThroughId TEXT")
+        db.execSQL("ALTER TABLE messages ADD COLUMN outputTokens INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE messages ADD COLUMN genMillis INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE messages ADD COLUMN ttftMillis INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE providers ADD COLUMN contextWindow INTEGER NOT NULL DEFAULT 0")
+    }
 }

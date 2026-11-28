@@ -14,7 +14,9 @@ import java.util.concurrent.Executors
  * targeted update on a single background thread, so writes keep their order and never block the UI.
  */
 class Repository(private val ctx: Context) {
-    private val db = Room.databaseBuilder(ctx, RepilotDb::class.java, "repilot.db").build()
+    private val db = Room.databaseBuilder(ctx, RepilotDb::class.java, "repilot.db")
+        .addMigrations(MIGRATION_1_2)
+        .build()
     private val dao = db.dao()
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -53,7 +55,9 @@ class Repository(private val ctx: Context) {
                 title = c.title,
                 createdAt = c.createdAt,
                 updatedAt = c.updatedAt,
-                messages = (messages[c.id] ?: emptyList()).map { it.toModel() }
+                messages = (messages[c.id] ?: emptyList()).map { it.toModel() },
+                summary = c.summary,
+                compactedThroughId = c.compactedThroughId
             )
         }
         return Snapshot(
@@ -63,7 +67,8 @@ class Repository(private val ctx: Context) {
             themeMode = settings["themeMode"] ?: "system",
             activeProviderId = settings["activeProviderId"]?.ifBlank { null },
             braveKey = SecretBox.decrypt(settings["braveKey"] ?: ""),
-            globalPrompt = settings["globalPrompt"] ?: DEFAULT_GLOBAL_PROMPT
+            globalPrompt = settings["globalPrompt"] ?: DEFAULT_GLOBAL_PROMPT,
+            nerdMode = settings["nerdMode"] == "1"
         )
     }
 
@@ -145,23 +150,26 @@ class Repository(private val ctx: Context) {
 
     private fun ProviderConfig.toRow() = ProviderRow(
         id = id, presetId = presetId, name = name, baseUrl = baseUrl,
-        apiKey = SecretBox.encrypt(apiKey), model = model, effort = effort
+        apiKey = SecretBox.encrypt(apiKey), model = model, effort = effort, contextWindow = contextWindow
     )
 
     private fun ProviderRow.toModel() = ProviderConfig(
         id = id, presetId = presetId, name = name, baseUrl = baseUrl,
-        apiKey = SecretBox.decrypt(apiKey), model = model, effort = effort
+        apiKey = SecretBox.decrypt(apiKey), model = model, effort = effort, contextWindow = contextWindow
     )
 
     private fun Conversation.toRow() = ConversationRow(
-        id = id, personaId = personaId, title = title, createdAt = createdAt, updatedAt = updatedAt
+        id = id, personaId = personaId, title = title, createdAt = createdAt, updatedAt = updatedAt,
+        summary = summary, compactedThroughId = compactedThroughId
     )
 
     private fun ChatMessage.toRow(conversationId: String) = MessageRow(
-        id = id, conversationId = conversationId, role = role, content = content, createdAt = createdAt
+        id = id, conversationId = conversationId, role = role, content = content, createdAt = createdAt,
+        outputTokens = outputTokens, genMillis = genMillis, ttftMillis = ttftMillis
     )
 
     private fun MessageRow.toModel() = ChatMessage(
-        id = id, role = role, content = content, createdAt = createdAt
+        id = id, role = role, content = content, createdAt = createdAt,
+        outputTokens = outputTokens, genMillis = genMillis, ttftMillis = ttftMillis
     )
 }

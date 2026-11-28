@@ -12,15 +12,24 @@ import java.net.URL
 
 class ApiException(message: String) : Exception(message)
 
+data class ModelInfo(val id: String, val contextLength: Int?)
+
 /** OpenAI-compatible client. Every preset uses its provider's OpenAI-compatible endpoint. */
 object Api {
-    fun listModels(baseUrl: String, apiKey: String): List<String> {
+    fun listModels(baseUrl: String, apiKey: String): List<ModelInfo> {
         val body = request("GET", "${baseUrl.trimEnd('/')}/models", baseUrl, apiKey, null)
         val data = JSONObject(body).optJSONArray("data")
             ?: throw ApiException("Unexpected response from the models endpoint")
         return (0 until data.length())
-            .map { data.getJSONObject(it).getString("id").removePrefix("models/") }
-            .sorted()
+            .map { data.getJSONObject(it) }
+            .map { m ->
+                // Providers name the context size differently. Many do not report it at all.
+                val size = listOf("context_length", "context_window", "max_model_len", "max_context_length")
+                    .firstOrNull { m.has(it) && m.optInt(it) > 0 }
+                    ?.let { m.optInt(it) }
+                ModelInfo(m.getString("id").removePrefix("models/"), size)
+            }
+            .sortedBy { it.id }
     }
 
     /** One-shot reply, used for character research. */

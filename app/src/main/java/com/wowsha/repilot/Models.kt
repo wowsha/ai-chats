@@ -22,7 +22,11 @@ data class ChatMessage(
     val id: String,
     val role: String, // "user" or "assistant"
     val content: String,
-    val createdAt: Long
+    val createdAt: Long,
+    // Speed stats for replies, shown in nerd mode. Token counts are estimates.
+    val outputTokens: Int = 0,
+    val genMillis: Long = 0,
+    val ttftMillis: Long = 0
 )
 
 data class Conversation(
@@ -31,7 +35,11 @@ data class Conversation(
     val title: String,
     val createdAt: Long,
     val updatedAt: Long,
-    val messages: List<ChatMessage>
+    val messages: List<ChatMessage>,
+    // Memory notes that replace the older messages when the context gets full.
+    val summary: String = "",
+    // The last message that the summary covers. Messages up to and including it are not sent.
+    val compactedThroughId: String? = null
 )
 
 data class ProviderConfig(
@@ -41,7 +49,8 @@ data class ProviderConfig(
     val baseUrl: String,
     val apiKey: String,
     val model: String,
-    val effort: String // "off", "low", "medium", "high"
+    val effort: String, // "off", "low", "medium", "high"
+    val contextWindow: Int = 0 // tokens. 0 means guess from the model name
 )
 
 data class Preset(val id: String, val name: String, val baseUrl: String)

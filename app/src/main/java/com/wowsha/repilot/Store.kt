@@ -11,7 +11,8 @@ data class Snapshot(
     val themeMode: String,
     val activeProviderId: String?,
     val braveKey: String,
-    val globalPrompt: String = DEFAULT_GLOBAL_PROMPT
+    val globalPrompt: String = DEFAULT_GLOBAL_PROMPT,
+    val nerdMode: Boolean = false
 )
 
 /**

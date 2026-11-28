@@ -2,6 +2,9 @@
 
 package com.wowsha.repilot
 
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -148,6 +151,21 @@ fun SettingsScreen(nav: Nav) {
                 )
             }
 
+            Section("Developer") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Nerd mode", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Shows what research searches and finds, and the speed and size " +
+                                "(tokens per second, estimated tokens, time to first word) under each reply.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = AppState.nerdMode, onCheckedChange = { AppState.updateNerdMode(it) })
+                }
+            }
+
             Section("Data") {
                 Text(
                     "Everything is stored on this device only. API keys are encrypted with the Android Keystore.",
@@ -204,14 +222,15 @@ fun ProviderEditorScreen(id: String?, nav: Nav) {
     var showKey by remember { mutableStateOf(false) }
     var model by remember { mutableStateOf(existing?.model ?: "") }
     var effort by remember { mutableStateOf(existing?.effort ?: "off") }
-    var models by remember { mutableStateOf<List<String>>(emptyList()) }
+    var models by remember { mutableStateOf<List<ModelInfo>>(emptyList()) }
+    var windowText by remember { mutableStateOf(if ((existing?.contextWindow ?: 0) > 0) existing!!.contextWindow.toString() else "") }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
-    val shownModels: List<String> = models
-        .filter { it.contains(model, ignoreCase = true) }
+    val shownModels: List<ModelInfo> = models
+        .filter { it.id.contains(model, ignoreCase = true) }
         .take(60)
     val currentError: String? = error
     val currentInfo: String? = info
@@ -336,19 +355,37 @@ fun ProviderEditorScreen(id: String?, nav: Nav) {
                     ) {
                         for (m in shownModels) {
                             Text(
-                                m,
-                                fontWeight = if (m == model) FontWeight.Bold else FontWeight.Normal,
-                                color = if (m == model) MaterialTheme.colorScheme.primary
+                                m.id,
+                                fontWeight = if (m.id == model) FontWeight.Bold else FontWeight.Normal,
+                                color = if (m.id == model) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { model = m }
+                                    .clickable {
+                                        model = m.id
+                                        if (m.contextLength != null) windowText = m.contextLength.toString()
+                                    }
                                     .padding(horizontal = 16.dp, vertical = 12.dp)
                             )
                         }
                     }
                 }
             }
+
+            OutlinedTextField(
+                value = windowText,
+                onValueChange = { v -> windowText = v.filter { it.isDigit() }.take(9) },
+                label = { Text("Context window (tokens)") },
+                supportingText = {
+                    Text(
+                        "Leave blank to guess (about ${"%,d".format(defaultContextWindow(model))} for this model). " +
+                            "Repilot fits the chat to this size and summarizes old messages near the limit."
+                    )
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
 
             if (supportsThinking(model)) {
                 Text("Thinking effort", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -380,7 +417,8 @@ fun ProviderEditorScreen(id: String?, nav: Nav) {
                         baseUrl = baseUrl.trim(),
                         apiKey = apiKey.trim(),
                         model = model.trim(),
-                        effort = if (supportsThinking(model)) effort else "off"
+                        effort = if (supportsThinking(model)) effort else "off",
+                        contextWindow = windowText.toIntOrNull() ?: 0
                     )
                 )
                 nav.back()

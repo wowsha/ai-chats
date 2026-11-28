@@ -22,6 +22,7 @@ object AppState {
     var activeProviderId by mutableStateOf<String?>(null)
     var braveKey by mutableStateOf("")
     var globalPrompt by mutableStateOf(DEFAULT_GLOBAL_PROMPT)
+    var nerdMode by mutableStateOf(false)
 
     /** False until the database has been read. The UI waits for this. */
     var loaded by mutableStateOf(false)
@@ -39,6 +40,7 @@ object AppState {
             activeProviderId = s.activeProviderId
             braveKey = s.braveKey
             globalPrompt = s.globalPrompt
+            nerdMode = s.nerdMode
             loaded = true
         }
     }
@@ -145,8 +147,30 @@ object AppState {
     }
 
     fun deleteMessage(convId: String, messageId: String) {
-        mutate(convId) { c -> c.copy(messages = c.messages.filter { it.id != messageId }) } ?: return
+        val updated = mutate(convId) { c ->
+            val remaining = c.messages.filter { it.id != messageId }
+            if (c.compactedThroughId == messageId) {
+                // Keep the summary boundary valid by moving it to the message before the deleted one.
+                val before = c.messages.takeWhile { it.id != messageId }.lastOrNull()?.id
+                if (before == null) {
+                    c.copy(messages = remaining, summary = "", compactedThroughId = null)
+                } else {
+                    c.copy(messages = remaining, compactedThroughId = before)
+                }
+            } else {
+                c.copy(messages = remaining)
+            }
+        } ?: return
         repo?.deleteMessage(messageId)
+        repo?.saveConversation(updated)
+    }
+
+    /** Stores memory notes for the messages up to and including [throughMessageId]. */
+    fun setSummary(convId: String, summary: String, throughMessageId: String) {
+        val updated = mutate(convId) {
+            it.copy(summary = summary, compactedThroughId = throughMessageId)
+        } ?: return
+        repo?.saveConversation(updated)
     }
 
     fun renameConversation(convId: String, title: String) {
@@ -171,6 +195,11 @@ object AppState {
     fun setTheme(mode: String) {
         themeMode = mode
         repo?.saveSetting("themeMode", mode)
+    }
+
+    fun updateNerdMode(on: Boolean) {
+        nerdMode = on
+        repo?.saveSetting("nerdMode", if (on) "1" else "0")
     }
 
     fun updateBraveKey(key: String) {
