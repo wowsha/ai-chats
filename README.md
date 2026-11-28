@@ -24,7 +24,8 @@ Built with Kotlin and Jetpack Compose for Android.
 - **Multiple chats per character.** Start a new chat, browse the history, rename chats, and delete chats or single messages. Long-press a message to copy, regenerate, or delete it.
 - **Character card import.** Import `.png` or `.json` character cards (the common format used by SillyTavern, Chub and similar tools). Character.AI has no official export or API, so use a card exported with a community tool.
 - **Global instructions.** An editable system prompt is sent with every chat. The default tells models to stay in character and never use em dashes, and dashes are also removed from replies automatically.
-- **Local storage.** Chats, characters, and settings stay on your device. Nothing is sent anywhere except the provider you chose.
+- **Local, encrypted storage.** Chats, characters, and settings live in a local database on your device. API keys are encrypted with the Android Keystore. Nothing is sent anywhere except the provider you chose.
+- **Markdown.** Replies render headings, lists, quotes, code blocks, links, strikethrough, and nested bold and italic. `*actions*` show in italics.
 - **Themes.** Strict black and white, in a white or dark version, or follow the system setting.
 
 ## Download
@@ -58,8 +59,13 @@ app/src/main/java/com/wowsha/repilot/
   Api.kt             OpenAI-compatible client (chat and model list)
   Search.kt          DuckDuckGo and Brave search
   Research.kt        builds character briefs from search results
-  Store.kt           saves data to a JSON file on the device
-  AppState.kt        app-wide state
+  Repository.kt      all persistence (Room database, secret encryption, old-data import)
+  Db.kt              Room tables and queries
+  SecretBox.kt       Android Keystore encryption for API keys
+  Store.kt           read-only importer for the old data.json format
+  AppState.kt        what the screens show; changes are handed to the repository
+  Generator.kt       runs and streams replies in the background
+  Markdown.kt        Markdown parser and renderer
   Models.kt          data types and provider presets
   Theme.kt           light and dark colors
 ```
@@ -68,7 +74,8 @@ app/src/main/java/com/wowsha/repilot/
 
 Early version. Android only for now. Known limitations:
 
-- Chat history is one file on the device, so very long histories may get slow.
+- All chats are loaded into memory at startup, so extremely large histories use more memory and start slower. Writes are incremental.
+- If you restore a backup on a new phone, API keys must be entered again, because the Keystore key does not move between devices.
 - The thinking control uses model-name keywords to decide whether a model supports it.
 - Anthropic and Gemini are reached through their OpenAI-compatible endpoints.
 - The app has not been tested on every Android version and device.
@@ -77,7 +84,7 @@ Bug reports and feature requests are welcome in the issue tracker.
 
 ## Contributing
 
-Pull requests are welcome. Keep changes focused, and make sure `gradle :app:assembleDebug` passes before opening one.
+Pull requests are welcome. Keep changes focused, and make sure `gradle :app:testDebugUnitTest :app:assembleDebug` passes before opening one.
 
 ## License
 
