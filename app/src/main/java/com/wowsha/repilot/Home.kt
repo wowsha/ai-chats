@@ -46,12 +46,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 
 @Composable
 fun HomeScreen(nav: Nav) {
@@ -59,6 +62,7 @@ fun HomeScreen(nav: Nav) {
     var searching by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<Persona?>(null) }
     val listState = rememberLazyListState()
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Community.checkUpdates() } }
     val fabExpanded by remember {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 60 }
     }
@@ -166,7 +170,7 @@ fun HomeScreen(nav: Nav) {
                         start = 16.dp,
                         end = 16.dp,
                         top = 8.dp,
-                        bottom = 104.dp + bottomInset
+                        bottom = 16.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -182,6 +186,8 @@ fun HomeScreen(nav: Nav) {
                                     ?: AppState.newConversation(persona.id)
                                 nav.openChat(id)
                             },
+                            update = Community.hasUpdate(persona),
+                            onCommunity = persona.remoteId?.let { rid -> { nav.push(Screen.CommunityCharacter(rid)) } },
                             onHistory = { nav.push(Screen.History(persona.id)) },
                             onEdit = { nav.push(Screen.EditCharacter(persona.id)) },
                             onDelete = { toDelete = persona }
@@ -191,18 +197,6 @@ fun HomeScreen(nav: Nav) {
             }
         }
 
-        ExtendedFloatingActionButton(
-            onClick = { nav.push(Screen.EditCharacter(null)) },
-            expanded = fabExpanded,
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = { Text("New character") },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(20.dp)
-        )
     }
 
     val target = toDelete
@@ -228,6 +222,8 @@ private fun CharacterRow(
     last: Conversation?,
     count: Int,
     modifier: Modifier,
+    update: Boolean,
+    onCommunity: (() -> Unit)?,
     onOpen: () -> Unit,
     onHistory: () -> Unit,
     onEdit: () -> Unit,
@@ -285,6 +281,14 @@ private fun CharacterRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (update) {
+                    Text(
+                        "New version available",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 if (count > 1) {
                     Text(
                         "$count chats",
@@ -302,6 +306,12 @@ private fun CharacterRow(
                         menu = false
                         onHistory()
                     })
+                    if (onCommunity != null) {
+                        DropdownMenuItem(text = { Text("Community page and versions") }, onClick = {
+                            menu = false
+                            onCommunity()
+                        })
+                    }
                     DropdownMenuItem(text = { Text("Edit character") }, onClick = {
                         menu = false
                         onEdit()

@@ -58,6 +58,7 @@ fun CharacterEditorScreen(id: String?, nav: Nav) {
     var systemPrompt by remember { mutableStateOf(existing?.systemPrompt ?: "") }
     var isExisting by remember { mutableStateOf(existing?.isExisting ?: false) }
     var avatarPath by remember { mutableStateOf(existing?.avatarPath) }
+    var allowForking by remember { mutableStateOf<Boolean?>(if (existing != null) existing.allowForking else null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -89,10 +90,10 @@ fun CharacterEditorScreen(id: String?, nav: Nav) {
         }
     }
 
-    fun save() {
+    fun buildPersona(): Persona {
         val trimmedName = name.trim()
         val keepResearch = existing != null && existing.name == trimmedName
-        val persona = Persona(
+        val fields = Persona(
             id = existing?.id ?: newId(),
             name = trimmedName,
             avatarPath = avatarPath,
@@ -103,8 +104,23 @@ fun CharacterEditorScreen(id: String?, nav: Nav) {
             systemPrompt = systemPrompt.trim(),
             isExisting = isExisting,
             research = if (isExisting && keepResearch) existing?.research else null,
-            createdAt = existing?.createdAt ?: now()
+            createdAt = existing?.createdAt ?: now(),
+            allowForking = allowForking ?: false
         )
+        // Keep the community link when editing a shared or downloaded character.
+        return if (existing == null) fields else existing.copy(
+            name = fields.name, avatarPath = fields.avatarPath, description = fields.description,
+            personality = fields.personality, greeting = fields.greeting,
+            exampleDialogue = fields.exampleDialogue, systemPrompt = fields.systemPrompt,
+            isExisting = fields.isExisting, research = fields.research,
+            allowForking = if (existing.remoteId != null && !existing.isMine) existing.allowForking else fields.allowForking
+        )
+    }
+
+    val canSave = name.isNotBlank() && (existing != null || allowForking != null)
+
+    fun save() {
+        val persona = buildPersona()
         AppState.upsertPersona(persona)
         if (existing == null) {
             nav.openChat(AppState.newConversation(persona.id))
@@ -118,7 +134,7 @@ fun CharacterEditorScreen(id: String?, nav: Nav) {
             title = if (existing == null) "New character" else "Edit character",
             onBack = { nav.back() },
             actions = {
-                TextButton(onClick = { save() }, enabled = name.isNotBlank()) { Text("Save") }
+                TextButton(onClick = { save() }, enabled = canSave) { Text("Save") }
             }
         )
 
@@ -183,6 +199,31 @@ fun CharacterEditorScreen(id: String?, nav: Nav) {
                 ) { isExisting = true }
             }
 
+            if (existing == null || existing.remoteId == null || existing.isMine) {
+                Text("Allow forking?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ChoiceCard(
+                        title = "Yes",
+                        body = "If you share this character, others may make their own copy and change it.",
+                        selected = allowForking == true,
+                        modifier = Modifier.weight(1f)
+                    ) { allowForking = true }
+                    ChoiceCard(
+                        title = "No",
+                        body = "If you share it, people can chat with it but not copy it.",
+                        selected = allowForking == false,
+                        modifier = Modifier.weight(1f)
+                    ) { allowForking = false }
+                }
+                if (allowForking == null) {
+                    Text(
+                        "Choose one to continue. It only matters if you share the character.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
@@ -229,7 +270,18 @@ fun CharacterEditorScreen(id: String?, nav: Nav) {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            GradientButton(text = "Save", enabled = name.isNotBlank()) { save() }
+            GradientButton(text = "Save", enabled = canSave) { save() }
+
+            if (existing != null && (existing.remoteId == null || existing.isMine)) {
+                OutlinedButton(
+                    onClick = {
+                        val p = buildPersona()
+                        AppState.upsertPersona(p)
+                        nav.push(Screen.Publish(p.id))
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (existing.remoteId == null) "Share to the community" else "Publish a new version") }
+            }
 
             if (existing != null) {
                 OutlinedButton(

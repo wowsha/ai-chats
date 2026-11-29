@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 
@@ -23,11 +26,17 @@ sealed class Screen {
     data class Chat(val convId: String) : Screen()
     data class History(val personaId: String) : Screen()
     data class EditProvider(val id: String?) : Screen()
+    data class CommunityCharacter(val remoteId: String) : Screen()
+    data class Publish(val personaId: String) : Screen()
+    object Welcome : Screen()
 }
 
 /** A simple back stack. */
 class Nav {
     val stack = mutableStateListOf<Screen>(Screen.Home)
+
+    /** Main screen tab: 0 = Explore, 1 = History. */
+    var tab by mutableIntStateOf(1)
 
     /** True while moving deeper, false while going back. Used to pick the animation. */
     var forward = true
@@ -73,6 +82,10 @@ fun RepilotApp() {
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
+        if (!AppState.welcomeSeen) {
+            WelcomeScreen("Get started") { AppState.markWelcomeSeen() }
+            return@Surface
+        }
         AnimatedContent(
             targetState = nav.current,
             transitionSpec = {
@@ -87,12 +100,15 @@ fun RepilotApp() {
             label = "screens"
         ) { screen ->
             when (screen) {
-                Screen.Home -> HomeScreen(nav)
+                Screen.Home -> MainScreen(nav)
                 Screen.Settings -> SettingsScreen(nav)
                 is Screen.EditCharacter -> CharacterEditorScreen(screen.id, nav)
                 is Screen.Chat -> ChatScreen(screen.convId, nav)
                 is Screen.History -> HistoryScreen(screen.personaId, nav)
                 is Screen.EditProvider -> ProviderEditorScreen(screen.id, nav)
+                is Screen.CommunityCharacter -> CommunityCharacterScreen(screen.remoteId, nav)
+                is Screen.Publish -> PublishScreen(screen.personaId, nav)
+                Screen.Welcome -> WelcomeScreen("Close") { nav.back() }
             }
         }
     }

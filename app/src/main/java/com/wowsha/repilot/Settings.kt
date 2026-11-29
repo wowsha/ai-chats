@@ -166,6 +166,10 @@ fun SettingsScreen(nav: Nav) {
                 )
             }
 
+            Section("Community server (optional)") {
+                CommunitySection(nav)
+            }
+
             Section("Developer") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -200,6 +204,7 @@ fun SettingsScreen(nav: Nav) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                TextButton(onClick = { nav.push(Screen.Welcome) }) { Text("Privacy and welcome") }
                 TextButton(onClick = { uriHandler.openUri("https://github.com/wowsha/ai-chats") }) {
                     Text("View on GitHub")
                 }
@@ -461,5 +466,116 @@ fun ProviderEditorScreen(id: String?, nav: Nav) {
             },
             onDismiss = { confirmDelete = false }
         )
+    }
+}
+
+@Composable
+private fun CommunitySection(nav: Nav) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var url by remember { mutableStateOf(AppState.serverUrl) }
+    var user by remember { mutableStateOf(AppState.serverUser) }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Text(
+        "Share characters and discover other people's. Chats always stay on this device. " +
+            "You can skip this and stay fully local.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    if (AppState.signedIn) {
+        Text("Signed in as ${AppState.serverUser}", fontWeight = FontWeight.SemiBold)
+        Text(
+            AppState.serverUrl,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(
+            onClick = {
+                scope.launch {
+                    withContext(Dispatchers.IO) { Community.logout() }
+                    AppState.setSession("", "")
+                    password = ""
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Sign out") }
+        return
+    }
+
+    OutlinedTextField(
+        value = url,
+        onValueChange = { url = it },
+        label = { Text("Server address") },
+        placeholder = { Text("https://repilot.example.com") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    OutlinedTextField(
+        value = user,
+        onValueChange = { user = it },
+        label = { Text("Username") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    OutlinedTextField(
+        value = password,
+        onValueChange = { password = it },
+        label = { Text("Password (8 or more characters)") },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        modifier = Modifier.fillMaxWidth()
+    )
+    val e = error
+    if (e != null) Text(e, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (create in listOf(false, true)) {
+            OutlinedButton(
+                onClick = {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        try {
+                            val base = Community.normalizeUrl(url)
+                            val result = withContext(Dispatchers.IO) {
+                                if (create) Community.register(base, user, password)
+                                else Community.login(base, user, password)
+                            }
+                            AppState.setServer(base)
+                            AppState.setSession(result.first, result.second)
+                            url = base
+                            password = ""
+                            android.widget.Toast.makeText(ctx, "Signed in as ${result.first}", android.widget.Toast.LENGTH_SHORT).show()
+                        } catch (ex: Exception) {
+                            error = ex.message ?: "Could not connect"
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                enabled = !busy && url.isNotBlank() && user.isNotBlank() && password.isNotEmpty(),
+                modifier = Modifier.weight(1f)
+            ) { Text(if (create) "Create account" else "Sign in") }
+        }
+    }
+    OutlinedButton(
+        onClick = {
+            try {
+                AppState.setServer(Community.normalizeUrl(url))
+                error = null
+            } catch (ex: Exception) {
+                error = ex.message
+            }
+        },
+        enabled = url.isNotBlank(),
+        modifier = Modifier.fillMaxWidth()
+    ) { Text("Only browse (no account)") }
+    if (AppState.serverUrl.isNotBlank()) {
+        TextButton(onClick = {
+            AppState.setServer("")
+            url = ""
+        }) { Text("Remove server") }
     }
 }
