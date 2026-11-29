@@ -87,6 +87,72 @@ object Search {
         }
     }
 
+    private val PRIVATE_V4 = Regex("^(10\\.|127\\.|0\\.|169\\.254\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.).*")
+
+    /**
+     * Pages the AI asks to open come from the model, and the model can be steered by text on web
+     * pages. So only public web addresses are allowed, never the phone's own network.
+     */
+    fun isPublicUrl(url: String): Boolean {
+        val parsed = try { URL(url) } catch (e: Exception) { return false }
+        if (parsed.protocol != "https" && parsed.protocol != "http") return false
+        val host = parsed.host.lowercase()
+        if (host.isBlank() || !host.contains('.') || host.contains(':')) return false
+        if (host == "localhost" || host.endsWith(".local") || host.endsWith(".internal") ||
+            host.endsWith(".localdomain") || host.endsWith(".lan")
+        ) return false
+        if (host.all { it.isDigit() || it == '.' }) {
+            // A raw IP address: only allow it if it is not a private range.
+            return !PRIVATE_V4.matches(host)
+        }
+        return true
+    }
+
+    /** Turns an HTML page into plain text. */
+    fun htmlToText(html: String): String =
+        clean(
+            html.replace(Regex("(?is)<(script|style|noscript|svg|head)[^>]*>.*?</\\1>"), " ")
+                .replace(Regex("(?i)<(br|/p|/div|/li|/h[1-6])[^>]*>"), " ")
+        )
+
+    /** Downloads a page and returns its text, at most [maxChars] long. Redirects are checked. */
+    fun fetchPage(startUrl: String, maxChars: Int = 6000): String {
+        var url = startUrl
+        for (attempt in 0 until 4) {
+            if (!isPublicUrl(url)) throw ApiException("Not a public web address")
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.instanceFollowRedirects = false
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 20_000
+            conn.setRequestProperty("User-Agent", BROWSER_UA)
+            conn.setRequestProperty("Accept", "text/html,text/plain")
+            val code = conn.responseCode
+            if (code in 300..399) {
+                val next = conn.getHeaderField("Location") ?: throw ApiException("Bad redirect")
+                url = URL(URL(url), next).toString()
+                conn.disconnect()
+                continue
+            }
+            if (code !in 200..299) throw ApiException("HTTP $code")
+            val type = conn.contentType.orEmpty().lowercase()
+            if (type.isNotEmpty() && !type.contains("text") && !type.contains("html")) {
+                throw ApiException("Not a text page")
+            }
+            val raw = conn.inputStream.use { stream ->
+                val buffer = ByteArray(400_000)
+                var total = 0
+                while (total < buffer.size) {
+                    val n = stream.read(buffer, total, buffer.size - total)
+                    if (n < 0) break
+                    total += n
+                }
+                String(buffer, 0, total, Charsets.UTF_8)
+            }
+            return htmlToText(raw).take(maxChars)
+        }
+        throw ApiException("Too many redirects")
+    }
+
     private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
     private fun get(url: String, headers: Map<String, String>, accept: String): String {

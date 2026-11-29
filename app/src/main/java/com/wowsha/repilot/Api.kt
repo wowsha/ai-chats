@@ -44,6 +44,26 @@ object Api {
         return parseFull(body)
     }
 
+    /**
+     * One request with optional tool definitions. Returns the assistant message as the provider
+     * sent it, including any tool_calls, so it can be put straight back into the conversation.
+     */
+    fun chatRaw(cfg: ProviderConfig, messages: JSONArray, tools: JSONArray?): JSONObject {
+        val obj = JSONObject().put("model", cfg.model).put("messages", messages)
+        if (tools != null) obj.put("tools", tools)
+        if (cfg.effort != "off") obj.put("reasoning_effort", cfg.effort)
+        val body = request(
+            "POST",
+            "${cfg.baseUrl.trimEnd('/')}/chat/completions",
+            cfg.baseUrl,
+            cfg.apiKey,
+            obj.toString()
+        )
+        val choices = JSONObject(body).optJSONArray("choices")
+            ?: throw ApiException("No choices in the response")
+        return choices.getJSONObject(0).getJSONObject("message")
+    }
+
     /** Streaming reply. Emits pieces of text as they arrive. */
     fun chatStream(cfg: ProviderConfig, messages: List<Pair<String, String>>): Flow<String> =
         callbackFlow<String> {
