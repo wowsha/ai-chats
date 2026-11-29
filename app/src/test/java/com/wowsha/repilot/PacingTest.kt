@@ -14,7 +14,7 @@ class PacingTest {
     @Test
     fun revealsAtRoughlyTheSetSpeed() {
         var shown = 0.0
-        repeat(30) { shown = pacedStep(shown, 10_000, 45, 33) } // about one second
+        repeat(30) { shown = pacedStep(shown, 100, 45, 33) } // about one second
         assertTrue("shown=$shown", shown in 40.0..70.0)
     }
 
