@@ -124,7 +124,7 @@ fun SettingsScreen(nav: Nav) {
                     for (option in READING_SPEEDS) {
                         FilterChip(
                             selected = AppState.readingSpeed == option.first,
-                            onClick = { AppState.setReadingSpeed(option.first) },
+                            onClick = { AppState.updateReadingSpeed(option.first) },
                             label = { Text(option.second) }
                         )
                     }

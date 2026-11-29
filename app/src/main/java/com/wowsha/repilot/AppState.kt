@@ -217,7 +217,7 @@ object AppState {
         repo?.saveSetting("themeMode", mode)
     }
 
-    fun setReadingSpeed(id: String) {
+    fun updateReadingSpeed(id: String) {
         readingSpeed = id
         repo?.saveSetting("readingSpeed", id)
     }
