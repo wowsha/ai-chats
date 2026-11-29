@@ -25,6 +25,7 @@ object AppState {
     var globalPrompt by mutableStateOf(DEFAULT_GLOBAL_PROMPT)
     var nerdMode by mutableStateOf(false)
     var fontId by mutableStateOf("quicksand")
+    var readingSpeed by mutableStateOf(DEFAULT_READING_SPEED)
 
     // Community server (optional). Empty serverUrl means everything stays local.
     var serverUrl by mutableStateOf("")
@@ -54,6 +55,7 @@ object AppState {
             globalPrompt = s.globalPrompt
             nerdMode = s.nerdMode
             fontId = s.fontId
+            readingSpeed = s.readingSpeed
             serverUrl = s.serverUrl
             serverUser = s.serverUser
             serverToken = s.serverToken
@@ -213,6 +215,11 @@ object AppState {
     fun setTheme(mode: String) {
         themeMode = mode
         repo?.saveSetting("themeMode", mode)
+    }
+
+    fun setReadingSpeed(id: String) {
+        readingSpeed = id
+        repo?.saveSetting("readingSpeed", id)
     }
 
     fun setFont(id: String) {

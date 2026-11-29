@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -77,6 +78,9 @@ object Generator {
 
         jobs[convId] = scope.launch {
             val raw = StringBuilder()
+            val charsPerSecond = readingCharsPerSecond(AppState.readingSpeed)
+            var shown = 0.0
+            var pacer: Job? = null
             var requestAt = 0L
             var firstAt = 0L
             var lastAt = 0L
@@ -124,6 +128,20 @@ object Generator {
                 val plan = buildPlan(latest, persona, AppState.globalPrompt, window)
 
                 requestAt = now()
+                if (charsPerSecond > 0) {
+                    // Reveals the reply at a readable pace, however fast the model produced it.
+                    pacer = launch {
+                        var last = now()
+                        while (true) {
+                            delay(33)
+                            val t = now()
+                            val visible = cleanReply(raw.toString())
+                            shown = pacedStep(shown, visible.length, charsPerSecond, t - last)
+                            last = t
+                            streaming[convId] = visible.substring(0, snapToWord(visible, shown.toInt()))
+                        }
+                    }
+                }
                 // Sent with an empty input box: nudge the character to carry on by itself.
                 val outgoing = if (plan.messages.lastOrNull()?.first == "user") plan.messages
                 else plan.messages + ("user" to CONTINUE_HINT)
@@ -134,7 +152,7 @@ object Generator {
                         lastAt = t
                         raw.append(piece)
                         val visible = cleanReply(raw.toString())
-                        streaming[convId] = visible
+                        if (charsPerSecond <= 0) streaming[convId] = visible
                         if (lastAt - firstAt >= 500) {
                             liveSpeed[convId] = estimateTokens(visible) * 1000f / (lastAt - firstAt)
                         }
@@ -143,11 +161,15 @@ object Generator {
                 if (cleanReply(raw.toString()).isBlank()) {
                     throw ApiException("The model sent an empty reply.")
                 }
+
+                // The model may be done long before the reader is. Let the text finish appearing.
+                while (pacer != null && shown.toInt() < cleanReply(raw.toString()).length) delay(50)
             } catch (e: CancellationException) {
                 // Stopped by the user. Whatever arrived so far is kept.
             } catch (e: Exception) {
                 errors[convId] = e.message ?: "Request failed"
             } finally {
+                pacer?.cancel()
                 val text = cleanReply(raw.toString()).trim()
                 if (text.isNotEmpty()) {
                     val generation = if (firstAt > 0) lastAt - firstAt else 0L

@@ -70,6 +70,7 @@ class Repository(private val ctx: Context) {
             globalPrompt = settings["globalPrompt"] ?: DEFAULT_GLOBAL_PROMPT,
             nerdMode = settings["nerdMode"] == "1",
             fontId = settings["font"] ?: "quicksand",
+            readingSpeed = settings["readingSpeed"] ?: DEFAULT_READING_SPEED,
             serverUrl = settings["serverUrl"] ?: "",
             serverUser = settings["serverUser"] ?: "",
             serverToken = SecretBox.decrypt(settings["serverToken"] ?: ""),

@@ -14,6 +14,7 @@ data class Snapshot(
     val globalPrompt: String = DEFAULT_GLOBAL_PROMPT,
     val nerdMode: Boolean = false,
     val fontId: String = "quicksand",
+    val readingSpeed: String = DEFAULT_READING_SPEED,
     val serverUrl: String = "",
     val serverUser: String = "",
     val serverToken: String = "",

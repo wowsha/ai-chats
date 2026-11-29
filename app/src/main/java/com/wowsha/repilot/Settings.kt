@@ -109,6 +109,28 @@ fun SettingsScreen(nav: Nav) {
                 }
             }
 
+            Section("Reading speed") {
+                Text(
+                    "Fast models can produce a whole reply in a second, which is hard to follow. " +
+                        "This reveals the text at a readable pace. The reply is not slowed down for real, " +
+                        "only what you see, and very long replies speed up gradually. Stop still works.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    for (option in READING_SPEEDS) {
+                        FilterChip(
+                            selected = AppState.readingSpeed == option.first,
+                            onClick = { AppState.setReadingSpeed(option.first) },
+                            label = { Text(option.second) }
+                        )
+                    }
+                }
+            }
+
             Section("Font") {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
