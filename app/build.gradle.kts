@@ -51,4 +51,6 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
 
     testImplementation("junit:junit:4.13.2")
+    // Real org.json for unit tests, because the Android stub version does nothing on the JVM.
+    testImplementation("org.json:json:20240303")
 }
