@@ -28,6 +28,14 @@ Built with Kotlin and Jetpack Compose for Android.
 - **Markdown.** Replies render headings, lists, quotes, code blocks, links, strikethrough, and nested bold and italic. `*actions*` show in italics.
 - **Themes.** Strict black and white, in a white or dark version, or follow the system setting.
 
+### Context, community and extras
+- **Context window aware.** Chats are fitted to the model's real context window (fetched from the provider when it reports one, otherwise a guess you can override per provider). Near 80% Repilot summarizes older messages into memory notes and keeps the newest 8 word for word. A ring at the top of the chat shows how full the window is. Token counts are estimates (about 4 characters per token).
+- **Nerd mode** (Settings): shows what research searches and finds, and tokens per second, estimated tokens and time to first word under each reply.
+- **Community (optional).** Connect to a [Repilot server](https://github.com/wowsha/Repilot-server) to share characters, publish versions (pick any version, which opens a new chat), fork characters whose creators allow it, like characters and get "For you" suggestions in Explore. Chats are never uploaded. Only `https://` servers are accepted. Picking a different version changes the character text used by older chats with that character too.
+- **Fonts** (Settings): Quicksand (default), Comfortaa, Inter, Serif or System. Bundled fonts are SIL OFL licensed.
+- Empty send button continues the chat. Tap the logo for a surprise.
+- Web research uses DuckDuckGo results and Wikipedia without a key, or Brave if you add a key.
+
 ## Download
 
 Each build is attached as an artifact to the [Build Android](../../actions/workflows/android.yml) workflow. Open the latest successful run and download `repilot-debug-apk`.
