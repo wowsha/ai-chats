@@ -25,7 +25,13 @@ data class PersonaRow(
     val systemPrompt: String,
     val isExisting: Boolean,
     val research: String?,
-    val createdAt: Long
+    val createdAt: Long,
+    val remoteId: String?,
+    @ColumnInfo(defaultValue = "0") val remoteVersion: Int,
+    val remoteOwner: String?,
+    @ColumnInfo(defaultValue = "0") val isMine: Boolean,
+    @ColumnInfo(defaultValue = "0") val allowForking: Boolean,
+    @ColumnInfo(defaultValue = "''") val tags: String
 )
 
 /** apiKey holds ciphertext, see SecretBox. */
@@ -164,5 +170,11 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("ALTER TABLE messages ADD COLUMN genMillis INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE messages ADD COLUMN ttftMillis INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE providers ADD COLUMN contextWindow INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE personas ADD COLUMN remoteId TEXT")
+        db.execSQL("ALTER TABLE personas ADD COLUMN remoteVersion INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE personas ADD COLUMN remoteOwner TEXT")
+        db.execSQL("ALTER TABLE personas ADD COLUMN isMine INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE personas ADD COLUMN allowForking INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE personas ADD COLUMN tags TEXT NOT NULL DEFAULT ''")
     }
 }

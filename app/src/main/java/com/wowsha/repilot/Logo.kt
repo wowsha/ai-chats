@@ -24,7 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 
 /** Each face shows a different feeling. */
 val LOGO_FACES = listOf(
-    ":)", ":D", ";)", "B)", "^_^", "<3", ":O", "o_O", "-_-", ":/", ":(", "T_T", ">:(", ">_<"
+    ":)", ":D", ";)", "B)", "^_^", "<3", ":O", "o_O", "-_-", ":/", ":(", "T_T", ">:(", ">_<",
+    "¯\\_(ツ)_/¯", "(^^)", "(✯ᴗ✯)", "(●♡∀♡)", "(◍•ᴗ•◍)", "(づ｡◕‿‿◕｡)づ", "(・o・)",
+    "♪～(´ε｀ )", "ಠ_ಠ", "(╯︵╰,)", "(๑•﹏•)", "(☞ ಠ_ಠ)☞", "(◔‿◔)"
 )
 
 /** The Repilot name. Tap it to cycle through faces, then it turns back into the name. */

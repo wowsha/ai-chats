@@ -15,7 +15,15 @@ data class Persona(
     val systemPrompt: String,
     val isExisting: Boolean,
     val research: String?,
-    val createdAt: Long = 0L
+    val createdAt: Long = 0L,
+    // Community link. remoteId is the character's id on the server, if it came from or went to one.
+    val remoteId: String? = null,
+    val remoteVersion: Int = 0,
+    val remoteOwner: String? = null,
+    val isMine: Boolean = false,
+    // The creator's choice: may others fork this character when it is shared?
+    val allowForking: Boolean = false,
+    val tags: String = "" // comma separated
 )
 
 data class ChatMessage(

@@ -109,6 +109,21 @@ fun SettingsScreen(nav: Nav) {
                 }
             }
 
+            Section("Font") {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    for (option in FONT_OPTIONS) {
+                        FilterChip(
+                            selected = AppState.fontId == option.first,
+                            onClick = { AppState.setFont(option.first) },
+                            label = { Text(option.second, fontFamily = fontFamilyFor(option.first)) }
+                        )
+                    }
+                }
+            }
+
             Section("Instructions") {
                 Text(
                     "Rules sent with every chat, before the character details. Edit them to change " +

@@ -68,7 +68,13 @@ class Repository(private val ctx: Context) {
             activeProviderId = settings["activeProviderId"]?.ifBlank { null },
             braveKey = SecretBox.decrypt(settings["braveKey"] ?: ""),
             globalPrompt = settings["globalPrompt"] ?: DEFAULT_GLOBAL_PROMPT,
-            nerdMode = settings["nerdMode"] == "1"
+            nerdMode = settings["nerdMode"] == "1",
+            fontId = settings["font"] ?: "quicksand",
+            serverUrl = settings["serverUrl"] ?: "",
+            serverUser = settings["serverUser"] ?: "",
+            serverToken = SecretBox.decrypt(settings["serverToken"] ?: ""),
+            welcomeSeen = settings["welcomeSeen"] == "1",
+            likedTags = settings["likedTags"] ?: ""
         )
     }
 
@@ -139,13 +145,17 @@ class Repository(private val ctx: Context) {
     private fun Persona.toRow() = PersonaRow(
         id = id, name = name, avatarPath = avatarPath, description = description,
         personality = personality, greeting = greeting, exampleDialogue = exampleDialogue,
-        systemPrompt = systemPrompt, isExisting = isExisting, research = research, createdAt = createdAt
+        systemPrompt = systemPrompt, isExisting = isExisting, research = research, createdAt = createdAt,
+        remoteId = remoteId, remoteVersion = remoteVersion, remoteOwner = remoteOwner,
+        isMine = isMine, allowForking = allowForking, tags = tags
     )
 
     private fun PersonaRow.toModel() = Persona(
         id = id, name = name, avatarPath = avatarPath, description = description,
         personality = personality, greeting = greeting, exampleDialogue = exampleDialogue,
-        systemPrompt = systemPrompt, isExisting = isExisting, research = research, createdAt = createdAt
+        systemPrompt = systemPrompt, isExisting = isExisting, research = research, createdAt = createdAt,
+        remoteId = remoteId, remoteVersion = remoteVersion, remoteOwner = remoteOwner,
+        isMine = isMine, allowForking = allowForking, tags = tags
     )
 
     private fun ProviderConfig.toRow() = ProviderRow(

@@ -3,6 +3,7 @@ package com.wowsha.repilot
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
@@ -23,6 +24,17 @@ object AppState {
     var braveKey by mutableStateOf("")
     var globalPrompt by mutableStateOf(DEFAULT_GLOBAL_PROMPT)
     var nerdMode by mutableStateOf(false)
+    var fontId by mutableStateOf("quicksand")
+
+    // Community server (optional). Empty serverUrl means everything stays local.
+    var serverUrl by mutableStateOf("")
+    var serverUser by mutableStateOf("")
+    var serverToken by mutableStateOf("")
+    var welcomeSeen by mutableStateOf(true)
+    var likedTags by mutableStateOf("")
+
+    /** remote character id -> newest version number on the server, from the last check. */
+    val latestRemote = mutableStateMapOf<String, Int>()
 
     /** False until the database has been read. The UI waits for this. */
     var loaded by mutableStateOf(false)
@@ -41,6 +53,12 @@ object AppState {
             braveKey = s.braveKey
             globalPrompt = s.globalPrompt
             nerdMode = s.nerdMode
+            fontId = s.fontId
+            serverUrl = s.serverUrl
+            serverUser = s.serverUser
+            serverToken = s.serverToken
+            welcomeSeen = s.welcomeSeen
+            likedTags = s.likedTags
             loaded = true
         }
     }
@@ -197,10 +215,45 @@ object AppState {
         repo?.saveSetting("themeMode", mode)
     }
 
+    fun setFont(id: String) {
+        fontId = id
+        repo?.saveSetting("font", id)
+    }
+
     fun updateNerdMode(on: Boolean) {
         nerdMode = on
         repo?.saveSetting("nerdMode", if (on) "1" else "0")
     }
+
+    fun markWelcomeSeen() {
+        welcomeSeen = true
+        repo?.saveSetting("welcomeSeen", "1")
+    }
+
+    val signedIn: Boolean get() = serverUrl.isNotBlank() && serverToken.isNotBlank()
+
+    fun setServer(url: String) {
+        serverUrl = url
+        repo?.saveSetting("serverUrl", url)
+    }
+
+    fun setSession(user: String, token: String) {
+        serverUser = user
+        serverToken = token
+        repo?.saveSetting("serverUser", user)
+        repo?.saveSetting("serverToken", token, secret = true)
+    }
+
+    fun rememberLiked(tags: List<String>) {
+        val all = (tags + likedTags.split(",")).map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(30)
+        likedTags = all.joinToString(",")
+        repo?.saveSetting("likedTags", likedTags)
+    }
+
+    /** Tags that describe what this person likes: liked characters plus the ones they downloaded. */
+    fun interestTags(): List<String> =
+        (likedTags.split(",") + personas.filter { it.remoteId != null }.flatMap { it.tags.split(",") })
+            .map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(20)
 
     fun updateBraveKey(key: String) {
         braveKey = key

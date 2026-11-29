@@ -11,7 +11,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AppState.init(applicationContext)
         setContent {
-            RepilotTheme(AppState.themeMode) {
+            RepilotTheme(AppState.themeMode, AppState.fontId) {
                 // Show nothing for the brief moment while the database loads.
                 if (AppState.loaded) {
                     RepilotApp()

@@ -7,14 +7,14 @@ object Research {
      * It is called from a background thread.
      */
     fun run(persona: Persona, cfg: ProviderConfig, braveKey: String, log: (String) -> Unit = {}): String {
-        val engine = if (braveKey.isNotBlank()) "Brave Search" else "DuckDuckGo"
-        val queries = listOf("${persona.name} character", "${persona.name} personality and biography")
+        val engine = if (braveKey.isNotBlank()) "Brave Search" else "DuckDuckGo + Wikipedia"
+        val queries = listOf(persona.name, "${persona.name} personality biography")
 
         val found = ArrayList<String>()
         for (query in queries) {
             log("Searching $engine: \"$query\"")
             try {
-                val results = Search.search(query, braveKey)
+                val results = Search.search(query, braveKey) { log(it) }
                 log("  ${results.size} result(s)")
                 results.forEach { log("  - " + it.replace("\n", " ").take(220)) }
                 found += results

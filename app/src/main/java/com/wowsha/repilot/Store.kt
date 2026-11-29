@@ -12,7 +12,13 @@ data class Snapshot(
     val activeProviderId: String?,
     val braveKey: String,
     val globalPrompt: String = DEFAULT_GLOBAL_PROMPT,
-    val nerdMode: Boolean = false
+    val nerdMode: Boolean = false,
+    val fontId: String = "quicksand",
+    val serverUrl: String = "",
+    val serverUser: String = "",
+    val serverToken: String = "",
+    val welcomeSeen: Boolean = false,
+    val likedTags: String = ""
 )
 
 /**

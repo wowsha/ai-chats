@@ -7,6 +7,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -68,9 +72,62 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
+/** Fonts the person can choose in Settings. All bundled fonts are open source (SIL OFL). */
+val FONT_OPTIONS = listOf(
+    "quicksand" to "Quicksand",
+    "comfortaa" to "Comfortaa",
+    "inter" to "Inter",
+    "serif" to "Serif",
+    "system" to "System"
+)
+
+fun fontFamilyFor(id: String): FontFamily = when (id) {
+    "comfortaa" -> FontFamily(
+        Font(R.font.comfortaa_regular, FontWeight.Normal),
+        Font(R.font.comfortaa_regular, FontWeight.Medium),
+        Font(R.font.comfortaa_bold, FontWeight.SemiBold),
+        Font(R.font.comfortaa_bold, FontWeight.Bold)
+    )
+    "inter" -> FontFamily(
+        Font(R.font.inter_regular, FontWeight.Normal),
+        Font(R.font.inter_medium, FontWeight.Medium),
+        Font(R.font.inter_medium, FontWeight.SemiBold),
+        Font(R.font.inter_bold, FontWeight.Bold)
+    )
+    "serif" -> FontFamily.Serif
+    "system" -> FontFamily.Default
+    else -> FontFamily(
+        Font(R.font.quicksand_regular, FontWeight.Normal),
+        Font(R.font.quicksand_medium, FontWeight.Medium),
+        Font(R.font.quicksand_bold, FontWeight.SemiBold),
+        Font(R.font.quicksand_bold, FontWeight.Bold)
+    )
+}
+
+private fun typographyFor(family: FontFamily): Typography {
+    val d = Typography()
+    return Typography(
+        displayLarge = d.displayLarge.copy(fontFamily = family),
+        displayMedium = d.displayMedium.copy(fontFamily = family),
+        displaySmall = d.displaySmall.copy(fontFamily = family),
+        headlineLarge = d.headlineLarge.copy(fontFamily = family),
+        headlineMedium = d.headlineMedium.copy(fontFamily = family),
+        headlineSmall = d.headlineSmall.copy(fontFamily = family),
+        titleLarge = d.titleLarge.copy(fontFamily = family),
+        titleMedium = d.titleMedium.copy(fontFamily = family),
+        titleSmall = d.titleSmall.copy(fontFamily = family),
+        bodyLarge = d.bodyLarge.copy(fontFamily = family),
+        bodyMedium = d.bodyMedium.copy(fontFamily = family),
+        bodySmall = d.bodySmall.copy(fontFamily = family),
+        labelLarge = d.labelLarge.copy(fontFamily = family),
+        labelMedium = d.labelMedium.copy(fontFamily = family),
+        labelSmall = d.labelSmall.copy(fontFamily = family)
+    )
+}
+
 /** mode: "system", "light" (white) or "dark". */
 @Composable
-fun RepilotTheme(mode: String, content: @Composable () -> Unit) {
+fun RepilotTheme(mode: String, font: String = "quicksand", content: @Composable () -> Unit) {
     val dark = when (mode) {
         "dark" -> true
         "light" -> false
@@ -93,6 +150,7 @@ fun RepilotTheme(mode: String, content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (dark) DarkColors else LightColors,
         shapes = AppShapes,
+        typography = typographyFor(fontFamilyFor(font)),
         content = content
     )
 }
