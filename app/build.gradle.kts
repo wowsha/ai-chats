@@ -13,8 +13,20 @@ android {
         applicationId = "com.wowsha.repilot"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.3.0"
+    }
+
+    // A fixed signing key for every build. Without it each CI run signs the APK with a new random
+    // debug key, and Android refuses to install it over the previous version.
+    // This key is public on purpose, so these APKs are for testing, not for the Play Store.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("repilot-debug.keystore")
+            storePassword = "android"
+            keyAlias = "repilotdebug"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {

@@ -198,7 +198,7 @@ fun SettingsScreen(nav: Nav) {
             }
 
             Section("About") {
-                Text("Repilot 0.2.0", fontWeight = FontWeight.SemiBold)
+                Text("Repilot 0.3.0", fontWeight = FontWeight.SemiBold)
                 Text(
                     "Open source under the MIT license.",
                     style = MaterialTheme.typography.bodySmall,
