@@ -51,7 +51,7 @@ object Api {
     fun chatRaw(cfg: ProviderConfig, messages: JSONArray, tools: JSONArray?): JSONObject {
         val obj = JSONObject().put("model", cfg.model).put("messages", messages)
         if (tools != null) obj.put("tools", tools)
-        if (cfg.effort != "off") obj.put("reasoning_effort", cfg.effort)
+        applyThinking(obj, cfg)
         val body = request(
             "POST",
             "${cfg.baseUrl.trimEnd('/')}/chat/completions",
@@ -122,7 +122,7 @@ object Api {
         }
         val obj = JSONObject().put("model", cfg.model).put("messages", arr)
         if (stream) obj.put("stream", true)
-        if (cfg.effort != "off") obj.put("reasoning_effort", cfg.effort)
+        applyThinking(obj, cfg)
         return obj.toString()
     }
 

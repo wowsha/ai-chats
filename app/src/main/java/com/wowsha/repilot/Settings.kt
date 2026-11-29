@@ -429,22 +429,47 @@ fun ProviderEditorScreen(id: String?, nav: Nav) {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            if (supportsThinking(model)) {
-                Text("Thinking effort", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(
-                    "This model looks like it supports reasoning. Off sends no thinking setting.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (e in EFFORTS) {
-                        FilterChip(
-                            selected = effort == e,
-                            onClick = { effort = e },
-                            label = { Text(e.replaceFirstChar { it.uppercase() }) }
-                        )
-                    }
+            val style = thinkingStyle(
+                ProviderConfig("", presetId, name, baseUrl, "", model, "off")
+            )
+            val choices = thinkingChoices(style)
+            Text("Thinking", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                when (style) {
+                    "nvidia" -> "NVIDIA NIM models have a thinking switch, not levels. Default sends nothing."
+                    "anthropic" -> "Sent as an extended thinking budget (low 2k, medium 8k, high 16k tokens). Default sends nothing."
+                    "openrouter" -> "Sent as OpenRouter's reasoning setting. Default sends nothing."
+                    else -> "Sent as reasoning_effort. Default sends nothing. Only models that support thinking use it, so pick Default if you get an error."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                for (c in choices) {
+                    FilterChip(
+                        selected = effort == c.first,
+                        onClick = { effort = c.first },
+                        label = { Text(c.second) }
+                    )
                 }
+            }
+            if (style != "nvidia") {
+                OutlinedTextField(
+                    value = if (choices.any { it.first == effort }) "" else effort,
+                    onValueChange = { effort = it.trim().ifEmpty { "off" } },
+                    label = { Text("Other value (optional)") },
+                    supportingText = {
+                        Text(
+                            if (style == "anthropic") "A number sets the thinking budget in tokens."
+                            else "For providers with their own levels, for example xhigh."
+                        )
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             GradientButton(
@@ -459,7 +484,7 @@ fun ProviderEditorScreen(id: String?, nav: Nav) {
                         baseUrl = baseUrl.trim(),
                         apiKey = apiKey.trim(),
                         model = model.trim(),
-                        effort = if (supportsThinking(model)) effort else "off",
+                        effort = effort,
                         contextWindow = windowText.toIntOrNull() ?: 0
                     )
                 )
